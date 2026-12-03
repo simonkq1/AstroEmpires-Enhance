@@ -10,6 +10,7 @@ import reportPages from '../test/fixtures/report-pages.json' with { type: 'json'
 import englishReportPages from '../test/fixtures/report-pages-en.json' with { type: 'json' };
 import combatBase from '../test/fixtures/combat-base.json' with { type: 'json' };
 import basePages from '../test/fixtures/base-pages.json' with { type: 'json' };
+import rankingPages from '../test/fixtures/ranking-pages.json' with { type: 'json' };
 
 const chrome = process.env.CHROME_BIN ?? (process.platform === 'darwin'
     ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'chromium');
@@ -29,6 +30,7 @@ const reportPages = ${JSON.stringify(reportPages).replace(/<\//g, '<\\/')};
 const englishReportPages = ${JSON.stringify(englishReportPages).replace(/<\//g, '<\\/')};
 const combatBase = ${JSON.stringify(combatBase).replace(/<\//g, '<\\/')};
 const basePages = ${JSON.stringify(basePages).replace(/<\//g, '<\\/')};
+const rankingPages = ${JSON.stringify(rankingPages).replace(/<\//g, '<\\/')};
 const fleetFractional = ${JSON.stringify(fleetFractional).replace(/<\//g, '<\\/')};
 const vueProgram = ${JSON.stringify(vue).replace(/<\//g, '<\\/')};
 localStorage.setItem('astro-empires-settings', JSON.stringify({ language: 'zh-CN' }));
@@ -58,14 +60,14 @@ async function verifySettings() {
             return typeof value === 'function' ? value.bind(target) : value;
         } });
         const execute = child.Function('location', 'navigator', 'window', 'localStorage', program);
-        const run = () => execute(new URL('https://borealis.astroempires.com/' + path), {
+        const run = () => execute(new URL(path, 'https://borealis.astroempires.com/'), {
             clipboard: { async writeText(text) { if (state.blocked) throw new Error('Denied'); state.copied = text; } },
         }, targetWindow, store);
         const head = child.document.head.innerHTML;
         run();
         await settle();
-        const root = child.document.getElementById('astro-empires-report-analyzer').shadowRoot;
-        const dialog = root.querySelector('dialog');
+        const root = child.document.getElementById('astro-empires-report-analyzer')?.shadowRoot;
+        const dialog = root?.querySelector('dialog');
         const find = (label, target = root) => [...target.querySelectorAll('button')].find(button => button.textContent === label);
         const click = async (label, target = root) => {
             const node = find(label, target);
@@ -109,7 +111,7 @@ async function verifySettings() {
             }
         };
         return { frame, child, state, root, dialog, choose, settings, save, analyze, click, run, head,
-            close() { if (dialog.open) dialog.close(); frame.remove(); } };
+            close() { if (dialog?.open) dialog.close(); frame.remove(); } };
     }
 
     async function verifyHelp(current, locale) {
@@ -494,6 +496,56 @@ async function verifySettings() {
         current = await page('combat.aspx?fleet=1329837&attack=' + attack, combatBase.html);
         ensure(current.state.requests.length === 0, 'Fleet attacks must not fetch base data');
         current.close();
+    }
+
+    for (const fixture of rankingPages) for (const locale of ['zh-CN', 'en']) {
+        saved = JSON.stringify({ language: locale });
+        current = await page(fixture.path, fixture.html);
+        const doc = current.child.document;
+        const host = doc.getElementById('astro-empires-ranking-actions');
+        const actions = doc.querySelector('.profile-anchor').nextElementSibling;
+        ensure(host?.shadowRoot && actions.nextElementSibling === host && actions.tagName === 'CENTER',
+            fixture.name + ': ranking toolbar should follow the complete original action row');
+        const originalActions = actions.innerHTML;
+        const button = host.shadowRoot.querySelector('button');
+        ensure(host.shadowRoot.querySelectorAll('button').length === 1 && current.child.getComputedStyle(button).display !== 'none',
+            'One ranking button should remain visible despite hostile page styles');
+        ensure(host.getBoundingClientRect().top >= actions.getBoundingClientRect().bottom,
+            'Ranking toolbar should appear on a separate row below the original actions');
+        for (const selected of [locale, locale === 'en' ? 'zh-CN' : 'en']) {
+            await current.save(selected);
+            const label = selected === 'en' ? 'AEBits Rankings' : 'AEBits排名';
+            ensure(button.textContent === label, 'Ranking label should immediately follow script settings');
+            await current.click(label, host.shadowRoot);
+            const opened = current.state.opened.at(-1);
+            const expected = 'https://aebits.win/' + (selected === 'en' ? 'en' : 'zh') + '/rankings/borealis/' + fixture.kind + '/' + fixture.id;
+            ensure(opened[0] === expected && opened[1] === '_blank' && opened[2] === 'noopener,noreferrer',
+                fixture.name + ': ranking should open the correct localized player or guild in a new tab');
+        }
+        current.run(); await settle();
+        ensure(doc.querySelectorAll('#astro-empires-ranking-actions').length === 1 && actions.innerHTML === originalActions &&
+            doc.head.innerHTML === current.head && current.state.requests.length === 0,
+            'Ranking initialization should preserve original actions and head, avoid duplicates and issue no data requests');
+        current.close();
+    }
+    for (const fixture of [rankingPages[0], rankingPages[2]]) {
+        const pathname = fixture.path.split('?')[0];
+        const parameter = fixture.kind === 'players' ? 'player' : 'guild';
+        for (const path of [pathname, ...['0', '-1', '1.5', 'invalid'].map(id => pathname + '?' + parameter + '=' + id),
+            pathname + '?other=' + fixture.id, 'base.aspx?' + parameter + '=' + fixture.id,
+            'https://cosmos.astroempires.com/' + fixture.path]) {
+            current = await page(path, fixture.html);
+            ensure(!current.child.document.getElementById('astro-empires-ranking-actions'),
+                'Ranking toolbar should require the supported server, page and a positive integer ID');
+            current.close();
+        }
+        for (const html of ['', '<div class="profile-anchor"><div id="profile"></div></div>',
+            '<center><a class="btn-action">Action</a></center>']) {
+            current = await page(fixture.path, html);
+            ensure(!current.child.document.getElementById('astro-empires-ranking-actions'),
+                'Ranking toolbar should require both the profile card and its action row');
+            current.close();
+        }
     }
 }
 
@@ -1115,7 +1167,7 @@ try {
     if (result.error) throw result.error;
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout.match(/<body[^>]*>/)?.[0] ?? '', /data-result="pass"/);
-    console.log('基地數量與經濟讀取、57 份既有戰報、36 組指揮官語言案例、雙語設定及既有功能通過瀏覽器測試。');
+    console.log('玩家與公會排名連結、基地數量與經濟讀取、57 份既有戰報、36 組指揮官語言案例、雙語設定及既有功能通過瀏覽器測試。');
 } finally {
     rmSync(directory, { recursive: true, force: true });
 }

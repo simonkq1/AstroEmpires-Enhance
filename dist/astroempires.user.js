@@ -2,7 +2,7 @@
 // @name            Astro Empires Enhance
 // @name:en         Astro Empires Enhance
 // @namespace       astroempires-tools
-// @version         0.10.0
+// @version         0.11.0
 // @author          simonkq1
 // @description     在 Borealis 提供戰報 BBCode 分析、艦隊複製、AEBits 匯入、抵達時間與基地數量推算
 // @description:en  BBCode battle report analysis, fleet copying, AEBits imports, arrival estimates and base count inference for Borealis.
@@ -19,6 +19,7 @@
 (function(vue) {
 	"use strict";
 	var en = {
+		rankings: "AEBits Rankings",
 		settings: "Settings",
 		display: "Display",
 		language: "Language",
@@ -129,6 +130,7 @@
 		TaC: "Tactical Mastery"
 	};
 	var chinese = {
+		rankings: "AEBits排名",
 		settings: "设置",
 		display: "显示",
 		language: "语言",
@@ -5043,13 +5045,13 @@ dd {
 		setup(app, mergeKeys(defaultOptions, options));
 	} };
 	var fleet_toolbar_default = ":host {\n    all: initial !important;\n    display: block !important;\n    margin-block-start: 8px !important;\n}\n\n.toolbar {\n    font: 14px/1.45 system-ui, sans-serif;\n    color: #e7f1f6;\n    direction: ltr;\n    text-align: start;\n    color-scheme: dark;\n}\n\n.actions,\n.options {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: start;\n    gap: 6px;\n}\n\n.options {\n    margin-block-start: 6px;\n}\n\n[hidden] {\n    display: none !important;\n}\n\n.action {\n    box-sizing: border-box;\n    border: 1px solid #547488;\n    border-radius: 4px;\n    background: #172b37;\n    color: #e7f1f6;\n    padding: 5px 10px;\n    font: inherit;\n    cursor: pointer;\n}\n\n.action:hover,\n.action[aria-expanded='true'] {\n    background: #244657;\n}\n\n.action:focus-visible,\n.fallback:focus-visible {\n    outline: 2px solid #91daff;\n    outline-offset: 2px;\n}\n\n.status:not(:empty) {\n    margin-block-start: 6px;\n    overflow-wrap: anywhere;\n}\n\n.fallback {\n    box-sizing: border-box;\n    display: block;\n    width: 100%;\n    margin-block-start: 6px;\n    border: 1px solid #547488;\n    border-radius: 4px;\n    background: #101e27;\n    color: #e7f1f6;\n    padding: 6px;\n    font: 13px/1.4 ui-monospace, monospace;\n}\n";
-	var panelId$2 = "astro-empires-fleet-actions";
+	var panelId$3 = "astro-empires-fleet-actions";
 	var languages = [["chinese", "chinese"], ["english", "english"]];
 	function mountFleetActions(table, sources, calculators, readTechnologies, baseImport) {
 		const availableSources = sources.filter(({ units }) => units.length);
 		if (!availableSources.length) return;
 		const host = document.createElement("div");
-		host.id = panelId$2;
+		host.id = panelId$3;
 		const shadow = host.attachShadow({ mode: "open" });
 		const style = document.createElement("style");
 		style.textContent = fleet_toolbar_default;
@@ -5081,8 +5083,8 @@ dd {
 				});
 			}
 			function menu(id, label, choices) {
-				const triggerId = `${panelId$2}-${id}-trigger`;
-				const optionsId = `${panelId$2}-${id}-options`;
+				const triggerId = `${panelId$3}-${id}-trigger`;
+				const optionsId = `${panelId$3}-${id}-options`;
 				const open = expanded.value === id;
 				return (0, vue.h)("div", [actionButton(label, () => {
 					expanded.value = open ? null : id;
@@ -5516,12 +5518,12 @@ dd {
 			]);
 		}
 	});
-	var panelId$1 = "astro-empires-report-analyzer";
+	var panelId$2 = "astro-empires-report-analyzer";
 	var materialIconsUrl = "https://fonts.gstatic.com/s/materialicons/v145/flUhRq6tzZclQEJ-Vdg-IuiaDsNZ.ttf";
 	function mountReportAnalyzer() {
-		if (document.getElementById(panelId$1)) return;
+		if (document.getElementById(panelId$2)) return;
 		const host = document.createElement("div");
-		host.id = panelId$1;
+		host.id = panelId$2;
 		const root = host.attachShadow({ mode: "open" });
 		const style = document.createElement("style");
 		style.textContent = report_analyzer_default;
@@ -5609,7 +5611,7 @@ dd {
 				}
 			}, [
 				(0, vue.h)("div", {
-					id: `${panelId$1}-menu`,
+					id: `${panelId$2}-menu`,
 					class: "feature-list",
 					hidden: view.value !== "menu",
 					role: "group",
@@ -5641,21 +5643,21 @@ dd {
 					}, t("help"))
 				]),
 				(0, vue.h)("section", {
-					id: `${panelId$1}-panel`,
+					id: `${panelId$2}-panel`,
 					class: "panel",
 					hidden: view.value !== "analysis",
 					role: "dialog",
-					"aria-labelledby": `${panelId$1}-title`
+					"aria-labelledby": `${panelId$2}-title`
 				}, [
-					(0, vue.h)("header", [(0, vue.h)("h2", { id: `${panelId$1}-title` }, t("analysisTitle")), (0, vue.h)("button", {
+					(0, vue.h)("header", [(0, vue.h)("h2", { id: `${panelId$2}-title` }, t("analysisTitle")), (0, vue.h)("button", {
 						type: "button",
 						"aria-label": t("closeAnalysis"),
 						onClick: () => show("menu")
 					}, t("close"))]),
-					(0, vue.h)("label", { for: `${panelId$1}-input` }, t("reportInput")),
+					(0, vue.h)("label", { for: `${panelId$2}-input` }, t("reportInput")),
 					(0, vue.h)("textarea", {
 						ref: input,
-						id: `${panelId$1}-input`,
+						id: `${panelId$2}-input`,
 						rows: 8,
 						spellcheck: false,
 						value: text.value,
@@ -5689,7 +5691,7 @@ dd {
 					class: "trigger",
 					"aria-label": t(view.value ? "closeMenu" : "openMenu"),
 					"aria-expanded": String(view.value !== null),
-					"aria-controls": `${panelId$1}-menu ${panelId$1}-panel`,
+					"aria-controls": `${panelId$2}-menu ${panelId$2}-panel`,
 					onClick: () => show(view.value ? null : "menu")
 				}, [(0, vue.h)("span", {
 					class: iconsReady.value ? "material-icons" : "icon-fallback",
@@ -5901,14 +5903,14 @@ dd {
 		}
 		return null;
 	}
-	var panelId = "astro-empires-base-estimate";
+	var panelId$1 = "astro-empires-base-estimate";
 	function mountBaseEstimate() {
-		if (document.getElementById(panelId)) return;
+		if (document.getElementById(panelId$1)) return;
 		const base = readBaseDetails(document);
 		const anchor = findPillageElement(document);
 		if (!base || !anchor) return;
 		const host = document.createElement("div");
-		host.id = panelId;
+		host.id = panelId$1;
 		const root = host.attachShadow({ mode: "open" });
 		const style = document.createElement("style");
 		style.textContent = `:host { all: initial !important; display: block !important; margin: 8px 0 !important; }
@@ -5960,6 +5962,38 @@ dd {
 			}
 		})();
 		return state;
+	}
+	var panelId = "astro-empires-ranking-actions";
+	function mountRankingActions() {
+		if (document.getElementById(panelId)) return;
+		const player = location.pathname === "/profile.aspx";
+		const id = new URLSearchParams(location.search).get(player ? "player" : "guild") ?? "";
+		if (!/^[1-9]\d*$/.test(id)) return;
+		const actions = document.querySelector(".profile-anchor")?.nextElementSibling;
+		if (actions?.tagName !== "CENTER" || !actions.querySelector("a.btn-action")) return;
+		const host = document.createElement("div");
+		host.id = panelId;
+		const shadow = host.attachShadow({ mode: "open" });
+		const style = document.createElement("style");
+		style.textContent = fleet_toolbar_default;
+		const container = document.createElement("div");
+		container.className = "toolbar";
+		shadow.append(style, container);
+		actions.after(host);
+		setPrimeVueStyleRoot(shadow);
+		(0, vue.createApp)({ render: () => (0, vue.h)("div", { class: "actions" }, [(0, vue.h)(script, {
+			label: t("rankings"),
+			type: "button",
+			class: "action",
+			onClick: () => {
+				const locale = language.value === "en" ? "en" : "zh";
+				const kind = player ? "players" : "guilds";
+				window.open(`https://aebits.win/${locale}/rankings/borealis/${kind}/${id}`, "_blank", "noopener,noreferrer");
+			}
+		})]) }).use(PrimeVue, {
+			unstyled: true,
+			ripple: false
+		}).mount(container);
 	}
 	function initializeFleetActions() {
 		console.debug("[Astro Empires] 腳本已載入");
@@ -6018,6 +6052,7 @@ dd {
 		initializeSettings();
 		mountReportAnalyzer();
 		initializeFleetActions();
+		if (["/profile.aspx", "/guild.aspx"].includes(location.pathname)) mountRankingActions();
 		if (location.pathname === "/base.aspx" && /^[1-9]\d*$/.test(new URLSearchParams(location.search).get("base") ?? "")) mountBaseEstimate();
 		if ([
 			"/messages.aspx",
@@ -6030,7 +6065,7 @@ dd {
 // Project license: GPL-3.0-or-later
 // Astro Empires Enhance
 // Copyright (C) 2026 simonkq1
-// Source code (version 0.10.0): https://github.com/simonkq1/AstroEmpires-Enhance
+// Source code (version 0.11.0): https://github.com/simonkq1/AstroEmpires-Enhance
 // Original code and documentation are licensed under GPL-3.0-or-later.
 // Third-party material retains its own copyright and license notices.
 //

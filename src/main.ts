@@ -7,6 +7,7 @@ import { initializeReportCopy } from './ui/report-copy.ts';
 import { initializeSettings } from './settings.ts';
 import { mountBaseEstimate } from './ui/base-estimate.ts';
 import { loadCombatBase } from './combat-base.ts';
+import { mountRankingActions } from './ui/ranking-toolbar.ts';
 
 function initializeFleetActions(): void {
     console.debug('[Astro Empires] 腳本已載入');
@@ -65,6 +66,7 @@ if (location.hostname === 'borealis.astroempires.com') {
     initializeSettings();
     mountReportAnalyzer();
     initializeFleetActions();
+    if (['/profile.aspx', '/guild.aspx'].includes(location.pathname)) mountRankingActions();
     if (location.pathname === '/base.aspx' && /^[1-9]\d*$/.test(new URLSearchParams(location.search).get('base') ?? '')) mountBaseEstimate();
     if (['/messages.aspx', '/board.aspx', '/combat.aspx'].includes(location.pathname)) initializeReportCopy();
 }

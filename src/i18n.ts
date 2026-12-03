@@ -3,6 +3,7 @@ import { ref } from 'vue';
 export type Locale = 'zh-CN' | 'en';
 
 const en = {
+    rankings: 'AEBits Rankings',
     settings: 'Settings', display: 'Display', language: 'Language', save: 'Save', cancel: 'Cancel',
     saveFailed: 'Settings could not be saved. The selected language is applied for this page.',
     menu: 'Features', openMenu: 'Open feature menu', closeMenu: 'Close feature menu',
@@ -73,6 +74,7 @@ const en = {
 } as const;
 
 const chinese: Record<keyof typeof en, string> = {
+    rankings: 'AEBits排名',
     settings: '设置', display: '显示', language: '语言', save: '保存', cancel: '取消',
     saveFailed: '无法保存设置，所选语言已应用于本页。',
     menu: '功能菜单', openMenu: '打开功能菜单', closeMenu: '收起功能菜单',
