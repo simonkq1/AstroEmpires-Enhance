@@ -44,10 +44,10 @@ export default defineConfig({
             updateURL: userscriptUrl,
             downloadURL: userscriptUrl,
             description: {
-                '': '在 Borealis 提供戰報 BBCode 分析、艦隊複製、AEBits 匯入、抵達時間與基地數量推算',
-                en: 'BBCode battle report analysis, fleet copying, AEBits imports, arrival estimates and base count inference for Borealis.',
+                '': '在 Borealis 與 Cosmos 提供戰報 BBCode 分析、艦隊複製、AEBits 匯入、抵達時間與基地數量推算',
+                en: 'BBCode battle report analysis, fleet copying, AEBits imports, arrival estimates and base count inference for Borealis and Cosmos.',
             },
-            match: ['https://borealis.astroempires.com/*'],
+            match: ['https://borealis.astroempires.com/*', 'https://cosmos.astroempires.com/*'],
             'run-at': 'document-idle',
             noframes: true,
             grant: 'none',

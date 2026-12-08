@@ -1,14 +1,14 @@
 # Astro Empires Enhance
 
-Adds battle report BBCode copying and analysis, AEBits imports, fleet data copying and arrival estimates to the **Borealis server** of Astro Empires. The script interface supports **Simplified Chinese and English**, and the analyzer accepts reports in both languages.
+Adds battle report BBCode copying and analysis, AEBits imports, fleet data copying and arrival estimates to the **Borealis and Cosmos servers** of Astro Empires. The script interface supports **Simplified Chinese and English**, and the analyzer accepts reports in both languages.
 
 ## Installation and first use
 
 1. Install and enable Tampermonkey in your browser.
 2. Install this script from its Greasy Fork page and confirm the installation in Tampermonkey.
-3. Open or refresh [Borealis](https://borealis.astroempires.com/), choose “简体中文” or “English” in the initial language dialog, then click “保存 / Save”.
+3. Open or refresh [Borealis](https://borealis.astroempires.com/) or [Cosmos](https://cosmos.astroempires.com/), choose “简体中文” or “English” in the initial language dialog, then click “保存 / Save”.
 
-Choosing “稍后 / Later” or pressing Esc uses English for the current page and asks again on the next page load. The script currently runs only on Borealis.
+Choosing “稍后 / Later” or pressing Esc uses English for the current page and asks again on the next page load. The script currently runs on Borealis and Cosmos.
 
 ## Bottom-right feature menu
 
@@ -82,7 +82,7 @@ Drekons uses a fixed base count of 8; United Colonies omits the count and keeps 
 
 ## Data and external resources
 
-- Your language setting is saved in the browser’s storage for Borealis. If saving fails, the selected language still applies to the current page and a message explains the failure.
+- Your language setting is saved separately in the browser’s storage for each server. If saving fails, the selected language still applies to the current page and a message explains the failure.
 - Report conversion and analysis run in the current page. The script does not save pasted reports to browser storage; the input is not retained after leaving the page.
 - Clicking an AEBits import sends forces, confirmed technologies and bonuses to AEBits through the URL parameters of the new tab.
 - The script loads Vue from jsDelivr through `@require` and the Material Icons font from Google Fonts. If the font fails to load, the menu button remains usable with fallback arrow and close symbols.

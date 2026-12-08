@@ -4,12 +4,13 @@
 // @namespace       astroempires-tools
 // @version         0.11.0
 // @author          simonkq1
-// @description     在 Borealis 提供戰報 BBCode 分析、艦隊複製、AEBits 匯入、抵達時間與基地數量推算
-// @description:en  BBCode battle report analysis, fleet copying, AEBits imports, arrival estimates and base count inference for Borealis.
+// @description     在 Borealis 與 Cosmos 提供戰報 BBCode 分析、艦隊複製、AEBits 匯入、抵達時間與基地數量推算
+// @description:en  BBCode battle report analysis, fleet copying, AEBits imports, arrival estimates and base count inference for Borealis and Cosmos.
 // @license         GPL-3.0-or-later
 // @downloadURL     https://raw.githubusercontent.com/simonkq1/AstroEmpires-Enhance/master/dist/astroempires.user.js
 // @updateURL       https://raw.githubusercontent.com/simonkq1/AstroEmpires-Enhance/master/dist/astroempires.user.js
 // @match           https://borealis.astroempires.com/*
+// @match           https://cosmos.astroempires.com/*
 // @require         https://cdn.jsdelivr.net/npm/vue@3.5.45/dist/vue.runtime.global.prod.js
 // @grant           none
 // @run-at          document-idle
@@ -50,7 +51,7 @@
 		sourceCode: "Source code",
 		licenseSummary: "Original code and documentation are licensed under GPL-3.0-or-later. Use, modification, commercial use and redistribution are permitted under its terms. Distributed modifications must remain under the GPL and provide corresponding source code. This software comes WITHOUT ANY WARRANTY.",
 		thirdPartyRights: "Third-party libraries and fonts retain their own licenses. Game content and report material remain subject to their respective rights.",
-		helpIntro: "These features are available on Borealis. Open the bottom-right arrow to access BBCode analysis, Settings and Help. Close this window or press Esc to return to the menu.",
+		helpIntro: "These features are available on Borealis and Cosmos. Open the bottom-right arrow to access BBCode analysis, Settings and Help. Close this window or press Esc to return to the menu.",
 		helpReportPages: "On messages.aspx, board.aspx and combat.aspx, find a battle report and click “Copy battle report BBCode” below it. Each button copies only its own report, keeping the original language.",
 		helpReportCopy: "If clipboard access fails, select and copy the text in the fallback box manually. Use this BBCode for analysis instead of copying the game table directly.",
 		helpAnalyzePaste: "Open “Analyze BBCode” from the feature menu, paste the copied BBCode, then click “Analyze”. Simplified Chinese and English reports are supported. Keep the side headings and all six columns of each [code] unit table.",
@@ -161,7 +162,7 @@
 		sourceCode: "源代码",
 		licenseSummary: "原创代码与文档采用 GPL-3.0-or-later，允许依条款使用、修改、商用与再分发。分发修改版时须维持 GPL 授权并提供对应源代码。本软件不提供任何担保。",
 		thirdPartyRights: "第三方库与字体保留各自许可证。游戏内容及战报资料的权利归相应权利人所有。",
-		helpIntro: "以下功能适用于 Borealis。点击右下角箭头，可打开分析 BBCode、设置和说明。关闭本窗口或按 Esc 可返回功能菜单。",
+		helpIntro: "以下功能适用于 Borealis 和 Cosmos。点击右下角箭头，可打开分析 BBCode、设置和说明。关闭本窗口或按 Esc 可返回功能菜单。",
 		helpReportPages: "在消息页 messages.aspx、公会面板 board.aspx 或战斗页 combat.aspx，找到战报并点击下方的“复制战报 BBCode”。每个按钮只复制对应的战报，保留原文语言。",
 		helpReportCopy: "如果无法访问剪贴板，请选中备用文本框中的内容并手动复制。分析时请使用这份 BBCode，避免直接复制游戏表格造成格式缺失。",
 		helpAnalyzePaste: "从功能菜单打开“分析 BBCode”，粘贴复制的内容后点击“分析”。支持简体中文和英文战报。请保留攻守方标题，以及 [code] 兵力表格的全部六栏。",
@@ -5964,7 +5965,7 @@ dd {
 		return state;
 	}
 	var panelId = "astro-empires-ranking-actions";
-	function mountRankingActions() {
+	function mountRankingActions(server) {
 		if (document.getElementById(panelId)) return;
 		const player = location.pathname === "/profile.aspx";
 		const id = new URLSearchParams(location.search).get(player ? "player" : "guild") ?? "";
@@ -5988,16 +5989,21 @@ dd {
 			onClick: () => {
 				const locale = language.value === "en" ? "en" : "zh";
 				const kind = player ? "players" : "guilds";
-				window.open(`https://aebits.win/${locale}/rankings/borealis/${kind}/${id}`, "_blank", "noopener,noreferrer");
+				window.open(`https://aebits.win/${locale}/rankings/${server}/${kind}/${id}`, "_blank", "noopener,noreferrer");
 			}
 		})]) }).use(PrimeVue, {
 			unstyled: true,
 			ripple: false
 		}).mount(container);
 	}
+	function getSupportedServer(hostname) {
+		if (hostname === "borealis.astroempires.com") return "borealis";
+		if (hostname === "cosmos.astroempires.com") return "cosmos";
+		return null;
+	}
 	function initializeFleetActions() {
 		console.debug("[Astro Empires] 腳本已載入");
-		if (location.hostname !== "borealis.astroempires.com" || document.getElementById("astro-empires-fleet-actions")) return;
+		if (document.getElementById("astro-empires-fleet-actions")) return;
 		const params = new URLSearchParams(location.search);
 		if (!/^[1-9]\d*$/.test(params.get("fleet") ?? "")) return;
 		if (location.pathname === "/fleet.aspx") {
@@ -6048,11 +6054,12 @@ dd {
 		}
 		return unitRows;
 	}
-	if (location.hostname === "borealis.astroempires.com") {
+	var server = getSupportedServer(location.hostname);
+	if (server) {
 		initializeSettings();
 		mountReportAnalyzer();
 		initializeFleetActions();
-		if (["/profile.aspx", "/guild.aspx"].includes(location.pathname)) mountRankingActions();
+		if (["/profile.aspx", "/guild.aspx"].includes(location.pathname)) mountRankingActions(server);
 		if (location.pathname === "/base.aspx" && /^[1-9]\d*$/.test(new URLSearchParams(location.search).get("base") ?? "")) mountBaseEstimate();
 		if ([
 			"/messages.aspx",

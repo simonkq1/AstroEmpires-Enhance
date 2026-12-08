@@ -1,14 +1,14 @@
 # Astro Empires Enhance
 
-为 Astro Empires 的 **Borealis 服务器**提供战报 BBCode 复制与分析、AEBits 导入、舰队资料复制及抵达时间预测。脚本界面支持**简体中文与英文**，战报分析也支持这两种语言。
+为 Astro Empires 的 **Borealis 和 Cosmos 服务器**提供战报 BBCode 复制与分析、AEBits 导入、舰队资料复制及抵达时间预测。脚本界面支持**简体中文与英文**，战报分析也支持这两种语言。
 
 ## 安装与首次使用
 
 1. 在浏览器中安装并启用 Tampermonkey。
 2. 在本脚本的 Greasy Fork 页面安装脚本，并确认 Tampermonkey 的安装提示。
-3. 打开或刷新 [Borealis](https://borealis.astroempires.com/)，在首次语言选择窗口中选择“简体中文”或“English”，再点击“保存 / Save”。
+3. 打开或刷新 [Borealis](https://borealis.astroempires.com/) 或 [Cosmos](https://cosmos.astroempires.com/)，在首次语言选择窗口中选择“简体中文”或“English”，再点击“保存 / Save”。
 
-选择“稍后 / Later”或按 Esc，会在本页暂用英文，下次载入时再次询问。脚本目前仅在 Borealis 启用。
+选择“稍后 / Later”或按 Esc，会在本页暂用英文，下次载入时再次询问。脚本目前在 Borealis 和 Cosmos 启用。
 
 ## 右下角功能菜单
 
@@ -82,7 +82,7 @@ Drekons / 不明生物的基地数量固定导入为 8；United Colonies / 联�
 
 ## 数据与外部资源
 
-- 语言设置保存在浏览器的 Borealis 网站存储空间中。保存失败时，所选语言仍应用于本页，并显示提示。
+- 语言设置分别保存在浏览器中各服务器的网站存储空间。保存失败时，所选语言仍应用于本页，并显示提示。
 - 战报转换与分析在当前页面内进行，粘贴内容不会由脚本保存到浏览器存储空间，离开页面后不会保留。
 - 点击 AEBits 导入时，兵力、可确认的科技和加成会放入新标签页的网址参数中，发送至 AEBits。
 - 脚本通过 `@require` 从 jsDelivr 加载 Vue，并从 Google Fonts 加载 Material Icons 图标字体。字体加载失败时，菜单按钮仍可使用箭头与关闭符号。

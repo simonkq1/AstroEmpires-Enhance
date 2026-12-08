@@ -19,19 +19,31 @@ const fleetFractional = readFileSync(new URL('../test/fixtures/fleet-fractional.
 const vue = readFileSync(new URL(import.meta.resolve('vue/dist/vue.runtime.global.prod.js')), 'utf8');
 const expectedRequire = `https://cdn.jsdelivr.net/npm/vue@${packageInfo.dependencies.vue}/dist/vue.runtime.global.prod.js`;
 assert.deepEqual([...source.matchAll(/^\/\/ @require\s+(\S+)$/gm)].map(match => match[1]), [expectedRequire]);
-const suite = `<!doctype html><meta charset="utf-8">
+assert.deepEqual([...source.matchAll(/^\/\/ @match\s+(\S+)$/gm)].map(match => match[1]), [
+    'https://borealis.astroempires.com/*', 'https://cosmos.astroempires.com/*',
+]);
+
+function createSuite(server) {
+    const origin = `https://${server}.astroempires.com`;
+    const name = server === 'cosmos' ? 'Cosmos' : 'Borealis';
+    const galaxy = server === 'cosmos' ? 'C' : 'B';
+    // Cosmos 案例沿用既有 v5 頁面，轉換伺服器名稱、來源網址與座標。
+    const serializeFixture = value => JSON.stringify(value)
+        .replaceAll('borealis.astroempires.com', `${server}.astroempires.com`)
+        .replaceAll('Borealis', name).replace(/B(?=\d{2}:)/g, galaxy);
+    return `<!doctype html><meta charset="utf-8">
 <style>body{font:40px fantasy;color:magenta}button,textarea{background:red!important;display:none!important}</style>
 <script>${vue.replace(/<\/script/gi, '<\\/script')}</script>
 <body><div id="fleet_overview"><table class="listing"><tr><td>Fighters</td><td>500</td></tr></table></div>
 <script>
 const program = ${JSON.stringify(source).replace(/<\//g, '<\\/')};
-const reportFixture = ${JSON.stringify(reportFixture).replace(/<\//g, '<\\/')};
-const reportPages = ${JSON.stringify(reportPages).replace(/<\//g, '<\\/')};
-const englishReportPages = ${JSON.stringify(englishReportPages).replace(/<\//g, '<\\/')};
-const combatBase = ${JSON.stringify(combatBase).replace(/<\//g, '<\\/')};
-const basePages = ${JSON.stringify(basePages).replace(/<\//g, '<\\/')};
-const rankingPages = ${JSON.stringify(rankingPages).replace(/<\//g, '<\\/')};
-const fleetFractional = ${JSON.stringify(fleetFractional).replace(/<\//g, '<\\/')};
+const reportFixture = ${serializeFixture(reportFixture).replace(/<\//g, '<\\/')};
+const reportPages = ${serializeFixture(reportPages).replace(/<\//g, '<\\/')};
+const englishReportPages = ${serializeFixture(englishReportPages).replace(/<\//g, '<\\/')};
+const combatBase = ${serializeFixture(combatBase).replace(/<\//g, '<\\/')};
+const basePages = ${serializeFixture(basePages).replace(/<\//g, '<\\/')};
+const rankingPages = ${serializeFixture(rankingPages).replace(/<\//g, '<\\/')};
+const fleetFractional = ${serializeFixture(fleetFractional).replace(/<\//g, '<\\/')};
 const vueProgram = ${JSON.stringify(vue).replace(/<\//g, '<\\/')};
 localStorage.setItem('astro-empires-settings', JSON.stringify({ language: 'zh-CN' }));
 
@@ -60,7 +72,7 @@ async function verifySettings() {
             return typeof value === 'function' ? value.bind(target) : value;
         } });
         const execute = child.Function('location', 'navigator', 'window', 'localStorage', program);
-        const run = () => execute(new URL(path, 'https://borealis.astroempires.com/'), {
+        const run = () => execute(new URL(path, '${origin}/'), {
             clipboard: { async writeText(text) { if (state.blocked) throw new Error('Denied'); state.copied = text; } },
         }, targetWindow, store);
         const head = child.document.head.innerHTML;
@@ -250,7 +262,7 @@ async function verifySettings() {
     current.close();
 
     saved = '{"language":"en"}';
-    current = await page('fleet.aspx?fleet=1&view=move', '<span id="server-time">2026-11-19 00:03:53</span><form id="move_fleet_form"><table><tr><td><input id="destination" value="B45:65:09:30"></td><td id="duration">24分钟 12秒</td></tr></table></form>');
+    current = await page('fleet.aspx?fleet=1&view=move', '<span id="server-time">2026-11-19 00:03:53</span><form id="move_fleet_form"><table><tr><td><input id="destination" value="${galaxy}45:65:09:30"></td><td id="duration">24分钟 12秒</td></tr></table></form>');
     const arrival = current.child.document.getElementById('astro-empires-fleet-arrival').shadowRoot;
     ensure(arrival.textContent.includes('Estimated arrival') && arrival.textContent.includes('Server time'), 'Arrival should use English independently of the game language');
     await current.save('zh-CN');
@@ -393,7 +405,7 @@ async function verifySettings() {
     }
     current = await page('base.aspx', fleetFractional);
     current.child.Function('location', program)(new URL('https://altair.astroempires.com/fleet.aspx?fleet=1282779'));
-    ensure(!current.child.document.getElementById('astro-empires-fleet-actions'), 'Fractional fleets must remain restricted to Borealis');
+    ensure(!current.child.document.getElementById('astro-empires-fleet-actions'), 'Fractional fleets must remain restricted to supported servers');
     current.close();
 
     const baseResponse = (url, html) => ({ ok: true, url, async text() { return html; } });
@@ -425,7 +437,7 @@ async function verifySettings() {
             current.run(); await settle();
             ensure(current.state.requests.length === 1, 'Combat base data should be fetched once despite repeated initialization');
             const request = current.state.requests[0];
-            ensure(request.url === 'https://borealis.astroempires.com/base.aspx?base=' + id && request.options.credentials === 'same-origin' &&
+            ensure(request.url === '${origin}/base.aspx?base=' + id && request.options.credentials === 'same-origin' &&
                 !request.options.method && request.options.signal, 'Combat base reads must use a same-origin GET without action parameters and with a timeout');
             await current.click(locale === 'en' ? 'AEBits Battle Calculator' : 'AEBits 战斗计算器', toolbar);
             const calculator = new URL(current.state.opened.at(-1)[0]);
@@ -475,7 +487,8 @@ async function verifySettings() {
         async () => { throw new Error('Network failure'); },
         async () => { throw new DOMException('Timeout', 'TimeoutError'); },
         async url => ({ ...baseResponse(url, basePages.playerEn), ok: false }),
-        async () => baseResponse('https://borealis.astroempires.com/login.aspx', basePages.playerEn),
+        async () => baseResponse('${origin}/login.aspx', basePages.playerEn),
+        async url => baseResponse(url.replace('${server}.astroempires.com', '${server === 'cosmos' ? 'borealis' : 'cosmos'}.astroempires.com'), basePages.playerEn),
         async url => baseResponse(url, '<p>Login required</p>'),
         async url => baseResponse(url, basePages.playerEn.replace('>133</div>', '>89/invalid</div>')),
         async url => baseResponse(url.replace('base=1', 'base=2'), basePages.playerEn),
@@ -518,7 +531,7 @@ async function verifySettings() {
             ensure(button.textContent === label, 'Ranking label should immediately follow script settings');
             await current.click(label, host.shadowRoot);
             const opened = current.state.opened.at(-1);
-            const expected = 'https://aebits.win/' + (selected === 'en' ? 'en' : 'zh') + '/rankings/borealis/' + fixture.kind + '/' + fixture.id;
+            const expected = 'https://aebits.win/' + (selected === 'en' ? 'en' : 'zh') + '/rankings/${server}/' + fixture.kind + '/' + fixture.id;
             ensure(opened[0] === expected && opened[1] === '_blank' && opened[2] === 'noopener,noreferrer',
                 fixture.name + ': ranking should open the correct localized player or guild in a new tab');
         }
@@ -533,7 +546,7 @@ async function verifySettings() {
         const parameter = fixture.kind === 'players' ? 'player' : 'guild';
         for (const path of [pathname, ...['0', '-1', '1.5', 'invalid'].map(id => pathname + '?' + parameter + '=' + id),
             pathname + '?other=' + fixture.id, 'base.aspx?' + parameter + '=' + fixture.id,
-            'https://cosmos.astroempires.com/' + fixture.path]) {
+            'https://altair.astroempires.com/' + fixture.path]) {
             current = await page(path, fixture.html);
             ensure(!current.child.document.getElementById('astro-empires-ranking-actions'),
                 'Ranking toolbar should require the supported server, page and a positive integer ID');
@@ -574,9 +587,9 @@ async function verifyAnalyzer() {
     } });
     const run = (href, font = DeferredFontFace) => execute(new URL(href), font, testDocument, targetWindow);
     run('https://altair.astroempires.com/base.aspx');
-    ensure(!document.getElementById(id), 'Analyzer must be restricted to Borealis');
-    run('https://borealis.astroempires.com/base.aspx');
-    run('https://borealis.astroempires.com/base.aspx');
+    ensure(!document.getElementById(id), 'Analyzer must be restricted to supported servers');
+    run('${origin}/base.aspx');
+    run('${origin}/base.aspx');
     const host = document.getElementById(id);
     const root = host.shadowRoot;
     const panel = root.querySelector('.panel');
@@ -737,7 +750,7 @@ async function verifyAnalyzer() {
     class FailedFontFace extends DeferredFontFace {
         load() { return Promise.reject(new Error('Font blocked')); }
     }
-    run('https://borealis.astroempires.com/base.aspx', FailedFontFace);
+    run('${origin}/base.aspx', FailedFontFace);
     await settle();
     const failedHost = document.getElementById(id);
     const failedRoot = failedHost.shadowRoot;
@@ -777,10 +790,10 @@ async function verifyReportCopy() {
     for (const { page, reports, expected: count, english } of pages) {
         fixture.innerHTML = reports.join('');
         if (page === 'messages') {
-            execute(new URL('https://borealis.astroempires.com/base.aspx'), navigatorMock, targetWindow);
+            execute(new URL('${origin}/base.aspx'), navigatorMock, targetWindow);
             ensure(!fixture.querySelector('[' + marker + ']'), 'Copy controls should be limited to messages, board and combat pages');
         }
-        const url = new URL('https://borealis.astroempires.com/' + page + '.aspx' +
+        const url = new URL('${origin}/' + page + '.aspx' +
             (page === 'combat' ? '?fleet=1327497&attack=1327637&code=regression-test-code' : ''));
         execute(url, navigatorMock, targetWindow);
         execute(url, navigatorMock, targetWindow);
@@ -836,6 +849,8 @@ async function verifyReportCopy() {
             if (!english && page === 'board' && index === 0) boardFirst = copied;
             if (page === 'combat') {
                 combatBbcode = copied;
+                ensure(copied.includes('服务器：${name}') && copied.includes('${origin}/map.aspx?loc=${galaxy}40:82:48:30'),
+                    'Combat BBCode should preserve the source server and its galaxy coordinates');
                 const codeRows = blocks.flatMap(block => block.split(newline).slice(1));
                 ensure(codeRows.length === 9 && codeRows.every(row => row.split(tab)[2] === '?'),
                     'Combat BBCode should preserve every unknown post-battle count');
@@ -906,7 +921,7 @@ async function verifyReportCopy() {
 async function verify() {
     const head = document.head.innerHTML;
     const execute = new Function('location', 'navigator', 'window', program);
-    const url = new URL('https://borealis.astroempires.com/fleet.aspx?fleet=1');
+    const url = new URL('${origin}/fleet.aspx?fleet=1');
     let blocked = true, copied = '';
     const opened = [];
     const clipboard = { async writeText(text) { if (blocked) throw new Error('Clipboard denied'); copied = text; } };
@@ -977,7 +992,7 @@ async function verifyCombat() {
             '<table class="battle-report_defense"><tr><td>' + labels[7] + '</td><td>26400</td><td>1</td><td>6.09</td><td>4.4</td><td>0</td></tr>' +
             '<tr><td>' + labels[8] + '</td><td>0.01</td><td>0</td><td>7.23</td><td>4972</td><td>34</td></tr></table>';
         let copied, opened;
-        execute(new URL('https://borealis.astroempires.com/combat.aspx?fleet=1&attack=base'),
+        execute(new URL('${origin}/combat.aspx?fleet=1&attack=base'),
             { clipboard: { async writeText(text) { copied = text; } } }, { open: href => { opened = new URL(href); } });
         const root = document.getElementById('astro-empires-fleet-actions').shadowRoot;
         const click = async label => { root.querySelector('button[aria-label="' + label + '"]').click(); await settle(); };
@@ -1030,7 +1045,7 @@ async function verifyCombatTargets() {
 
         for (const attack of ['base', 'fleet', '1327637', '1327637&code=regression-test-code', '1327637&mission=attack']) {
             let copied, opened;
-            execute(new URL('https://borealis.astroempires.com/combat.aspx?fleet=1327497&attack=' + attack),
+            execute(new URL('${origin}/combat.aspx?fleet=1327497&attack=' + attack),
                 { clipboard: { async writeText(text) { copied = text; } } }, { open: href => { opened = new URL(href); } });
             const host = document.getElementById(id);
             ensure(host?.shadowRoot && fixture.querySelector('.battle-report_defense').nextElementSibling === host,
@@ -1057,10 +1072,10 @@ async function verifyCombatTargets() {
         }
     }
     for (const attack of ['', '0', '-1', '1.5', 'unknown']) {
-        execute(new URL('https://borealis.astroempires.com/combat.aspx?fleet=1327497&attack=' + attack), {}, {});
+        execute(new URL('${origin}/combat.aspx?fleet=1327497&attack=' + attack), {}, {});
         ensure(!document.getElementById(id), 'Invalid combat target must not mount a toolbar');
     }
-    execute(new URL('https://borealis.astroempires.com/combat.aspx?fleet=1327497'), {}, {});
+    execute(new URL('${origin}/combat.aspx?fleet=1327497'), {}, {});
     ensure(!document.getElementById(id), 'Missing combat target must not mount a toolbar');
     fixture.remove();
 }
@@ -1071,12 +1086,12 @@ async function verifyArrival() {
     const fixture = document.createElement('div');
     fixture.innerHTML = '<span id="server-time">2026-11-19 00:03:53</span><span id="local-time">2026-11-19 09:00:00</span>' +
         '<span id="translation_h">小时</span>' +
-        '<form id="move_fleet_form"><table><tr><td><input id="destination" value="B45:65:09:30"></td>' +
+        '<form id="move_fleet_form"><table><tr><td><input id="destination" value="${galaxy}45:65:09:30"></td>' +
         '<td id="duration">24分钟 12秒</td></tr></table></form>';
     document.body.append(fixture);
     const execute = new Function('location', 'window', 'performance', 'Date', program);
     const id = 'astro-empires-fleet-arrival';
-    const url = 'https://borealis.astroempires.com/fleet.aspx?fleet=1&view=move';
+    const url = '${origin}/fleet.aspx?fleet=1&view=move';
     const ensure = (condition, message) => { if (!condition) throw new Error(message); };
     const settle = () => new Promise(resolve => setTimeout(resolve, 0));
     const head = document.head.innerHTML;
@@ -1093,7 +1108,7 @@ async function verifyArrival() {
         },
     }, { now: () => elapsed }, DeviceDate);
 
-    for (const invalid of [url.replace('borealis', 'altair'), url.replace('fleet=1', 'fleet=0'),
+    for (const invalid of [url.replace('${server}', 'altair'), url.replace('fleet=1', 'fleet=0'),
         url.replace('fleet=1&', ''), url.replace('view=move', 'view=move_start')]) run(invalid);
     ensure(!document.getElementById(id), 'Arrival should be limited to valid move pages');
     run(url);
@@ -1124,7 +1139,7 @@ async function verifyArrival() {
     ensure(serverArrival() === '2026-11-19 00:28:22', 'Server arrival should follow the corrected server clock');
     ensure(localArrival() === '2026-11-19 14:28:07', 'A server clock correction should leave local arrival based on the device clock');
 
-    destination.value = 'B45:65:09:31';
+    destination.value = '${galaxy}45:65:09:31';
     destination.dispatchEvent(new Event('input'));
     await settle();
     ensure(!serverArrival() && !localArrival(), 'Changes to the destination should hide stale arrival times');
@@ -1153,21 +1168,24 @@ verifySettings().then(verifyAnalyzer).then(verifyReportCopy).then(verify).then(v
     document.body.dataset.error = error.message;
 });
 </script>`;
+}
 
-const directory = mkdtempSync(join(tmpdir(), 'astroempires-shadow-'));
-try {
-    const page = join(directory, 'test.html');
-    writeFileSync(page, suite);
-    const result = spawnSync(chrome, [
-        '--headless', '--disable-gpu', '--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND',
-        '--no-first-run', '--no-default-browser-check', `--user-data-dir=${join(directory, 'chrome')}`,
-        '--window-size=390,900',
-        '--dump-dom', '--virtual-time-budget=10000', pathToFileURL(page).href,
-    ], { encoding: 'utf8', timeout: 30_000, maxBuffer: 4_000_000 });
-    if (result.error) throw result.error;
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout.match(/<body[^>]*>/)?.[0] ?? '', /data-result="pass"/);
-    console.log('玩家與公會排名連結、基地數量與經濟讀取、57 份既有戰報、36 組指揮官語言案例、雙語設定及既有功能通過瀏覽器測試。');
-} finally {
-    rmSync(directory, { recursive: true, force: true });
+for (const server of ['borealis', 'cosmos']) {
+    const directory = mkdtempSync(join(tmpdir(), 'astroempires-shadow-'));
+    try {
+        const page = join(directory, 'test.html');
+        writeFileSync(page, createSuite(server));
+        const result = spawnSync(chrome, [
+            '--headless', '--disable-gpu', '--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND',
+            '--no-first-run', '--no-default-browser-check', `--user-data-dir=${join(directory, 'chrome')}`,
+            '--window-size=390,900',
+            '--dump-dom', '--virtual-time-budget=10000', pathToFileURL(page).href,
+        ], { encoding: 'utf8', timeout: 30_000, maxBuffer: 4_000_000 });
+        if (result.error) throw result.error;
+        assert.equal(result.status, 0, result.stderr);
+        assert.match(result.stdout.match(/<body[^>]*>/)?.[0] ?? '', /data-result="pass"/);
+        console.log(server + '：玩家與公會排名連結、基地數量與經濟讀取、57 份既有戰報、36 組指揮官語言案例、雙語設定及既有功能通過瀏覽器測試。');
+    } finally {
+        rmSync(directory, { recursive: true, force: true });
+    }
 }

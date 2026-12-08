@@ -4,10 +4,11 @@ import PrimeVue from 'primevue/config';
 import { language, t } from '../i18n.ts';
 import styles from './fleet-toolbar.css?inline';
 import { setPrimeVueStyleRoot } from './primevue-style.ts';
+import type { Server } from '../server.ts';
 
 const panelId = 'astro-empires-ranking-actions';
 
-export function mountRankingActions(): void {
+export function mountRankingActions(server: Server): void {
     if (document.getElementById(panelId)) return;
     const player = location.pathname === '/profile.aspx';
     const id = new URLSearchParams(location.search).get(player ? 'player' : 'guild') ?? '';
@@ -32,7 +33,7 @@ export function mountRankingActions(): void {
             onClick: () => {
                 const locale = language.value === 'en' ? 'en' : 'zh';
                 const kind = player ? 'players' : 'guilds';
-                window.open(`https://aebits.win/${locale}/rankings/borealis/${kind}/${id}`, '_blank', 'noopener,noreferrer');
+                window.open(`https://aebits.win/${locale}/rankings/${server}/${kind}/${id}`, '_blank', 'noopener,noreferrer');
             },
         })]),
     }).use(PrimeVue, { unstyled: true, ripple: false }).mount(container);

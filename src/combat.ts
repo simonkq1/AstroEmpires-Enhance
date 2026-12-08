@@ -11,7 +11,7 @@ type Technology = Exclude<keyof typeof fieldLabels, Modifier>;
 type Weapon = Exclude<Technology, 'ARM' | 'SLD'>;
 type BaseStats = readonly [weapon: Weapon, attack: number, armour: number, shield: number];
 
-// Borealis v5 官方單位表的基礎數值，使用 AEBits 代碼對照。
+// v5 官方單位表的基礎數值，使用 AEBits 代碼對照。
 const shipStats: Readonly<Partial<Record<string, BaseStats>>> = {
     FT: ['LAS', 2, 2, 0],
     BO: ['MIS', 5, 2, 0],

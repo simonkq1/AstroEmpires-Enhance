@@ -8,11 +8,12 @@ import { initializeSettings } from './settings.ts';
 import { mountBaseEstimate } from './ui/base-estimate.ts';
 import { loadCombatBase } from './combat-base.ts';
 import { mountRankingActions } from './ui/ranking-toolbar.ts';
+import { getSupportedServer } from './server.ts';
 
 function initializeFleetActions(): void {
     console.debug('[Astro Empires] 腳本已載入');
 
-    if (location.hostname !== 'borealis.astroempires.com' || document.getElementById(panelId)) return;
+    if (document.getElementById(panelId)) return;
     const params = new URLSearchParams(location.search);
     if (!/^[1-9]\d*$/.test(params.get('fleet') ?? '')) return;
 
@@ -62,11 +63,12 @@ function readUnitRows(table: HTMLTableElement | null, includeDefenses = false): 
     return unitRows;
 }
 
-if (location.hostname === 'borealis.astroempires.com') {
+const server = getSupportedServer(location.hostname);
+if (server) {
     initializeSettings();
     mountReportAnalyzer();
     initializeFleetActions();
-    if (['/profile.aspx', '/guild.aspx'].includes(location.pathname)) mountRankingActions();
+    if (['/profile.aspx', '/guild.aspx'].includes(location.pathname)) mountRankingActions(server);
     if (location.pathname === '/base.aspx' && /^[1-9]\d*$/.test(new URLSearchParams(location.search).get('base') ?? '')) mountBaseEstimate();
     if (['/messages.aspx', '/board.aspx', '/combat.aspx'].includes(location.pathname)) initializeReportCopy();
 }
