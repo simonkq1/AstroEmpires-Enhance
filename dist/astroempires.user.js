@@ -2,7 +2,7 @@
 // @name            Astro Empires Enhance
 // @name:en         Astro Empires Enhance
 // @namespace       astroempires-tools
-// @version         0.11.0
+// @version         0.12.0
 // @author          simonkq1
 // @description     在 Borealis 與 Cosmos 提供戰報 BBCode 分析、艦隊複製、AEBits 匯入、抵達時間與基地數量推算
 // @description:en  BBCode battle report analysis, fleet copying, AEBits imports, arrival estimates and base count inference for Borealis and Cosmos.
@@ -6072,7 +6072,7 @@ dd {
 // Project license: GPL-3.0-or-later
 // Astro Empires Enhance
 // Copyright (C) 2026 simonkq1
-// Source code (version 0.11.0): https://github.com/simonkq1/AstroEmpires-Enhance
+// Source code (version 0.12.0): https://github.com/simonkq1/AstroEmpires-Enhance
 // Original code and documentation are licensed under GPL-3.0-or-later.
 // Third-party material retains its own copyright and license notices.
 //
