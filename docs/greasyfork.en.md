@@ -41,7 +41,7 @@ Imports use each side’s **initial forces**, including fractional forces and un
 
 Technology inference depends on usable statistics and bonus information. Missing data, damaged base defenses or conflicting values may leave technologies unconfirmed. Those fields are omitted from the import and should be checked manually in the calculator. Reports containing only unit tables can still import valid forces, although some technologies may remain unknown.
 
-The attacker receives no Command Center or commander bonuses, so weapon technologies can be inferred from usable attacker unit statistics even without report metadata. Defender bonuses depend on report information and remain unconfirmed when the required data is missing.
+Attackers fighting at their own base also receive Command Center and commander bonuses. Paste the full report to include each side’s bonuses. With unit tables alone, the analyzer assumes zero attacker bonuses and marks defender bonuses as unconfirmed.
 
 Unknown units, invalid initial quantities or incomplete unit rows block the import and show an explanation. Editing the input clears the previous result; correct the report and analyze it again.
 

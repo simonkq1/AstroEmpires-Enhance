@@ -33,7 +33,7 @@ test('完整戰報核對攻方科技，受損防禦保留小數及全滅單位�
     }
 });
 
-test('僅有兵力表格時攻方不需基地加成，守方仍保留未知加成', () => {
+test('僅有兵力表格時攻方預設零加成，守方仍保留未知加成', () => {
     const result = analyzeReport(fixture.tables);
     assert.deepEqual(result.attacker.levels, { LAS: 23, ARM: 24, PLA: 16, ION: 12, SLD: 15 });
     assert.deepEqual(result.attacker.unresolved, []);
@@ -42,14 +42,42 @@ test('僅有兵力表格時攻方不需基地加成，守方仍保留未知加�
     assert.ok(result.defender.unresolved.includes('DfC'));
 });
 
-test('攻方資訊中的指揮中心與指揮官不影響科技，基地加成僅屬守方', () => {
-    for (const [side, cc, commander] of [
-        ['攻击舰队', '指挥中心', '指挥官'], ['Attack Force', 'Command Centers', 'Commander'],
-    ]) {
-        const result = analyzeReport(`[b]${side}[/b]\n${cc}：99\n${commander}：Name (Tactical 14)\n` + fixture.tables);
-        assert.deepEqual(result.attacker.levels, { LAS: 23, ARM: 24, PLA: 16, ION: 12, SLD: 15 });
-        assert.deepEqual(result.attacker.unresolved, []);
-    }
+test('攻方在自身基地作戰時，依攻方列出的指揮中心與戰術精通反推並匯入科技', () => {
+    const text = `[b]Attack Force[/b]
+Player: Attacker
+Command Centers: 3
+Commander: Name (Tactical 5)
+[b]Defensive Force[/b]
+Player: Defender
+[b]Attack Force[/b]
+[code]
+Unit\tStart\tEnd\tAttack\tArmour\tShield
+Fighters\t100\t0\t5.16\t4.4\t0
+[/code]
+[b]Defensive Force[/b]
+[code]
+Unit\tStart\tEnd\tAttack\tArmour\tShield
+Fighters\t10\t0\t4.2\t4.5\t0
+[/code]`;
+    const result = analyzeReport(text);
+    assert.deepEqual(result.attacker.levels, { LAS: 23, ARM: 24, CC: 3, TaC: 5 });
+    assert.deepEqual(result.defender.levels, { LAS: 22, ARM: 25 });
+    const { url } = buildReportCalculatorUrl(result);
+    assert.equal(url.searchParams.get('aT'), 'LAS:23,ARM:24,CC:3,TaC:5');
+    assert.equal(url.searchParams.get('dT'), 'LAS:22,ARM:25');
+});
+
+test('攻方防禦精通與非戰鬥指揮官不增加艦船攻擊，未知指揮官保留待確認', () => {
+    const analyze = commander => analyzeReport(`[b]攻击舰队[/b]
+基地：123
+指挥官：Name (${commander} 14)
+` + fixture.tables).attacker;
+    const levels = { LAS: 23, ARM: 24, PLA: 16, ION: 12, SLD: 15 };
+    assert.deepEqual(analyze('防御精通').levels, { ...levels, DfC: 14 });
+    assert.deepEqual(analyze('建筑精通').levels, levels);
+    const unknown = analyze('未知精通');
+    assert.deepEqual(unknown.levels, { ARM: 24, SLD: 15 });
+    assert.ok(unknown.unresolved.includes('TaC'));
 });
 
 test('讀取 BBCode 連結、粗體、空白字元、千分位及英文欄位', () => {

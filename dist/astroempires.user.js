@@ -2,7 +2,7 @@
 // @name            Astro Empires Enhance
 // @name:en         Astro Empires Enhance
 // @namespace       astroempires-tools
-// @version         0.12.0
+// @version         0.12.1
 // @author          simonkq1
 // @description     在 Borealis 與 Cosmos 提供戰報 BBCode 分析、艦隊複製、AEBits 匯入、抵達時間與基地數量推算
 // @description:en  BBCode battle report analysis, fleet copying, AEBits imports, arrival estimates and base count inference for Borealis and Cosmos.
@@ -55,7 +55,7 @@
 		helpReportPages: "On messages.aspx, board.aspx and combat.aspx, find a battle report and click “Copy battle report BBCode” below it. Each button copies only its own report, keeping the original language.",
 		helpReportCopy: "If clipboard access fails, select and copy the text in the fallback box manually. Use this BBCode for analysis instead of copying the game table directly.",
 		helpAnalyzePaste: "Open “Analyze BBCode” from the feature menu, paste the copied BBCode, then click “Analyze”. Simplified Chinese and English reports are supported. Keep the side headings and all six columns of each [code] unit table.",
-		helpAnalyzeResults: "Results show confirmed technology levels for each side and explain fields that need confirmation. Command Center and commander bonuses apply only to the defender; a complete report helps identify them. Editing the input clears the old result; click “Analyze” again. Closing the panel keeps your input and results until you leave the page.",
+		helpAnalyzeResults: "Results show confirmed technology levels for each side and explain fields that need confirmation. Attackers at their own base also receive Command Center and commander bonuses. Paste the full report to include them. Editing the input clears the old result; click “Analyze” again. Closing the panel keeps your input and results until you leave the page.",
 		helpImport: "After a successful analysis, click “Import into AEBits Battle Calculator”. A new tab opens with initial forces, confirmed technologies and explicit bonuses. Fractional forces and units destroyed in battle are included. Only the available side is imported for a one-sided report.",
 		helpImportErrors: "Check unresolved technologies manually in AEBits. Unknown units, invalid initial quantities or incomplete unit rows block import; correct the reported issue and analyze again. The calculator language follows your script language.",
 		helpFleetCombat: "Fleet details and combat pages",
@@ -166,7 +166,7 @@
 		helpReportPages: "在消息页 messages.aspx、公会面板 board.aspx 或战斗页 combat.aspx，找到战报并点击下方的“复制战报 BBCode”。每个按钮只复制对应的战报，保留原文语言。",
 		helpReportCopy: "如果无法访问剪贴板，请选中备用文本框中的内容并手动复制。分析时请使用这份 BBCode，避免直接复制游戏表格造成格式缺失。",
 		helpAnalyzePaste: "从功能菜单打开“分析 BBCode”，粘贴复制的内容后点击“分析”。支持简体中文和英文战报。请保留攻守方标题，以及 [code] 兵力表格的全部六栏。",
-		helpAnalyzeResults: "结果分别列出攻守方已确认的科技等级，以及待确认字段的原因。指挥中心和指挥官加成仅适用于守方，完整战报有助于识别这些加成。修改输入后会清除旧结果，请再次点击“分析”。关闭面板会保留输入和结果，直到离开页面。",
+		helpAnalyzeResults: "结果分别列出攻守方已确认的科技等级，以及待确认字段的原因。攻方在自己的基地作战时也会获得指挥中心和指挥官加成。请粘贴完整战报以计入这些加成。修改输入后会清除旧结果，请再次点击“分析”。关闭面板会保留输入和结果，直到离开页面。",
 		helpImport: "分析成功后，点击“导入 AEBits 战斗模拟器”，即可在新标签页带入初始兵力、已确认科技与明列加成。小数兵力及战后全灭单位也会保留。仅有一方资料时只导入该方。",
 		helpImportErrors: "请在 AEBits 手动确认尚未确定的科技。遇到未识别单位、初始数量无效或兵力列不完整时，会停止导入；请按提示修正后重新分析。模拟器语言跟随脚本语言设置。",
 		helpFleetCombat: "舰队详情与战斗页",
@@ -576,7 +576,7 @@
 					DfC: 0
 				});
 			}
-			if (!side || side === sides.aT || !valueCell) continue;
+			if (!side || !valueCell) continue;
 			const value = valueCell.textContent.trim();
 			switch (label) {
 				case "command centers":
@@ -5230,7 +5230,6 @@ dd {
 				report.observations.push(observation);
 				continue;
 			}
-			if (side === "attacker") continue;
 			if (!/^(?:玩家|player|舰队名称|fleet name|基地|base|初始防御|start defenses|战后防御|end defenses|指挥中心|command centers|指挥官|commander)$/.test(label)) continue;
 			if (!report.hasInformation) {
 				Object.assign(report.modifiers, {
@@ -6072,7 +6071,7 @@ dd {
 // Project license: GPL-3.0-or-later
 // Astro Empires Enhance
 // Copyright (C) 2026 simonkq1
-// Source code (version 0.12.0): https://github.com/simonkq1/AstroEmpires-Enhance
+// Source code (version 0.12.1): https://github.com/simonkq1/AstroEmpires-Enhance
 // Original code and documentation are licensed under GPL-3.0-or-later.
 // Third-party material retains its own copyright and license notices.
 //

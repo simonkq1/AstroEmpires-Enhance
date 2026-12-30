@@ -180,8 +180,7 @@ function readModifiers(report: HTMLTableElement | null): Record<'aT' | 'dT', Com
             // 已識別的陣營區塊只會列出存在的加成。
             if (side) Object.assign(side, { CC: 0, TaC: 0, DfC: 0 });
         }
-        // 指揮中心與指揮官加成只適用於守方。
-        if (!side || side === sides.aT || !valueCell) continue;
+        if (!side || !valueCell) continue;
 
         const value = valueCell.textContent.trim();
         switch (label) {

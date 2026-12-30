@@ -303,8 +303,9 @@ async function verifySettings() {
     cases.push({ ...cases[0], html: combatBase.html.replace(
         '<tr class="battle-report_subtitle"><th colspan="2">攻击舰队</th></tr>',
         '<tr><th colspan="2">攻击舰队</th></tr>') });
-    cases.push({ ...cases[0], html: combatBase.html.replace('攻击舰队</th></tr>',
-        '攻击舰队</th></tr><tr><td>指挥中心</td><td>99</td></tr><tr><td>指挥官</td><td>Commander (战术精通 14)</td></tr>') });
+    cases.push({ ...cases[0], attacker: 'ARM:25,CC:4,LAS:23,TaC:14', html: combatBase.html
+        .replace('攻击舰队</th></tr>', '攻击舰队</th></tr><tr><td>指挥中心</td><td>4</td></tr><tr><td>指挥官</td><td>Commander (战术精通 14)</td></tr>')
+        .replace('<td>2.15</td>', '<td>2.88</td>') });
     for (const [commander, shipAttack, defenseAttack, defenseArmour, bonus] of [
         ['建筑精通', 4.94, 6.4, 4400, ''], ['科研精通', 4.94, 6.4, 4400, ''],
         ['生产精通', 4.94, 6.4, 4400, ''], ['后勤精通', 4.94, 6.4, 4400, ''],
@@ -331,7 +332,7 @@ async function verifySettings() {
         await current.click(english ? 'AEBits Battle Calculator' : 'AEBits 战斗计算器', toolbar);
         const direct = new URL(current.state.opened.at(-1)[0]);
         const sorted = (url, key) => url.searchParams.get(key).split(',').sort().join(',');
-        ensure(sorted(direct, 'aT') === 'ARM:25,LAS:23' && sorted(direct, 'dT') === sample.technologies &&
+        ensure(sorted(direct, 'aT') === (sample.attacker ?? 'ARM:25,LAS:23') && sorted(direct, 'dT') === sample.technologies &&
             direct.searchParams.get('aS') === 'SS:1' && direct.searchParams.get('dS') === sample.forces && direct.searchParams.get('gv') === '5',
             'Base combat import should use the correct commander bonuses, rounded statistics and forces: ' + sample.commander);
         const copyRoot = current.child.document.querySelector('.battle-report').nextElementSibling.shadowRoot;
